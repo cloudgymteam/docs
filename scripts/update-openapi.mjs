@@ -1,6 +1,6 @@
 // Fetches the API OpenAPI document and writes openapi.json without exposing the API host.
 // Usage: node scripts/update-openapi.mjs <url-or-file>
-// Optional env: API_TOKEN (Bearer token sent when the source is a URL).
+// Optional env when the source is a URL: API_LOGIN_USER and API_LOGIN_PASSWORD (standard user).
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -15,11 +15,35 @@ if (!source) {
 
 const isUrl = /^https?:\/\//.test(source);
 
+// Logs in with Basic auth on /auth/token and returns the access_token.
+async function login(origin, user, password) {
+  const basic = Buffer.from(`${user}:${password}`).toString("base64");
+  const res = await fetch(`${origin}/auth/token`, {
+    method: "POST",
+    headers: {
+      Authorization: `Basic ${basic}`,
+      "Content-Type": "application/json",
+      Accept: "application/json",
+    },
+    body: JSON.stringify({ grantType: "password" }),
+  });
+  if (!res.ok) throw new Error(`Login failed: HTTP ${res.status}`);
+
+  const json = await res.json();
+  if (!json.access_token) throw new Error("Login response has no access_token");
+  return json.access_token;
+}
+
 async function load() {
   if (!isUrl) return JSON.parse(await readFile(source, "utf8"));
 
   const headers = { Accept: "application/json" };
-  if (process.env.API_TOKEN) headers.Authorization = `Bearer ${process.env.API_TOKEN}`;
+  const user = process.env.API_LOGIN_USER;
+  const password = process.env.API_LOGIN_PASSWORD;
+  if (user && password) {
+    const token = await login(new URL(source).origin, user, password);
+    headers.Authorization = `Bearer ${token}`;
+  }
 
   const res = await fetch(source, { headers });
   if (!res.ok) throw new Error(`Failed to fetch ${source}: HTTP ${res.status}`);

@@ -21,7 +21,8 @@ jobs:
       - name: Fetch and normalize openapi.json
         env:
           API_OPENAPI_URL: ${{ secrets.API_OPENAPI_URL }}
-          API_TOKEN: ${{ secrets.API_DOCS_TOKEN }}
+          API_LOGIN_USER: ${{ secrets.API_LOGIN_USER }}
+          API_LOGIN_PASSWORD: ${{ secrets.API_LOGIN_PASSWORD }}
         run: node scripts/update-openapi.mjs "$API_OPENAPI_URL"
 
       - name: Commit if changed

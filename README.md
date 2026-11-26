@@ -10,10 +10,11 @@ Locally, from a file exported from the API:
 node scripts/update-openapi.mjs path\to\openapi.json
 ```
 
-From the running API (requires a token that can read `/v3/api-docs`):
+From the running API, logging in with a standard user that can read `/v3/api-docs`:
 
 ```
-$env:API_TOKEN = "<token>"
+$env:API_LOGIN_USER = "<user>"
+$env:API_LOGIN_PASSWORD = "<password>"
 node scripts/update-openapi.mjs https://<api-host>/v3/api-docs
 ```
 
@@ -25,4 +26,4 @@ The workflow `.github/workflows/update-openapi.yml` runs the script and commits 
 
 Repository secrets required:
 - `API_OPENAPI_URL`: full URL of `/v3/api-docs` on the API.
-- `API_DOCS_TOKEN`: token used to read the spec.
+- `API_LOGIN_USER` and `API_LOGIN_PASSWORD`: credentials of a standard user, used to log in on `/auth/token` and read the spec.
